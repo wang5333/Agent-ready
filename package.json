@@ -1,0 +1,42 @@
+{
+  "name": "agentready",
+  "version": "0.1.0",
+  "description": "Make any repository ready for Codex, Cursor, Claude Code, and MCP agents.",
+  "type": "module",
+  "bin": {
+    "agentready": "./bin/agentready.js"
+  },
+  "scripts": {
+    "check": "node --check bin/agentready.js && node --check src/cli.mjs && node --test tests/*.test.mjs",
+    "test": "npm run check"
+  },
+  "keywords": [
+    "ai-agent",
+    "agents-md",
+    "codex",
+    "cursor",
+    "claude-code",
+    "mcp",
+    "context-engineering",
+    "repo-analysis"
+  ],
+  "author": "wang5333",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wang5333/agentready.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wang5333/agentready/issues"
+  },
+  "homepage": "https://github.com/wang5333/agentready#readme",
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}
