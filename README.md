@@ -1,8 +1,7 @@
 # AgentReady
 
-[![npm version](https://img.shields.io/npm/v/agents-ready.svg)](https://www.npmjs.com/package/agents-ready)
-[![npm downloads](https://img.shields.io/npm/dw/agents-ready.svg)](https://www.npmjs.com/package/agents-ready)
 [![CI](https://github.com/wang5333/Agent-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/wang5333/Agent-ready/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wang5333/Agent-ready.svg)](https://github.com/wang5333/Agent-ready/releases)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
@@ -29,26 +28,26 @@ Run directly in any repository with zero installation via `npx`:
 
 ```bash
 # Audit readiness score (0–100) + Codex/MCP config validation
-npx agents-ready doctor
+npx github:wang5333/Agent-ready doctor
 
 # Enforce a CI gate and export SARIF 2.1.0 for GitHub Code Scanning
-npx agents-ready doctor --ci --min-score 75 --format sarif --out .agentready-ci
+npx github:wang5333/Agent-ready doctor --ci --min-score 75 --format sarif --out .agentready-ci
 
 # Scaffold English-only (or zh / both) agent instructions
-npx agents-ready init --lang en
+npx github:wang5333/Agent-ready init --lang en
 
 # Generate a JSON-RPC 2.0 compliant, zero-dependency project-local MCP server
-npx agents-ready mcp
+npx github:wang5333/Agent-ready mcp
 ```
 
-Or install globally (exposes both `agents-ready` and `agentready`):
+Or install globally directly from GitHub (exposes both `agents-ready` and `agentready`):
 
 ```bash
-npm install -g agents-ready
+npm install -g github:wang5333/Agent-ready
 agents-ready doctor --cwd ../your-repo
 ```
 
-Or run from source without npm:
+Or run from a local clone:
 
 ```bash
 git clone https://github.com/wang5333/Agent-ready.git
@@ -127,7 +126,7 @@ Upload `.agentready-ci/agentready.sarif` with `github/codeql-action/upload-sarif
 
 ## Programmatic API
 
-Ships with bundled TypeScript declarations (`src/index.d.ts`) and zero runtime dependencies:
+Install with `npm install github:wang5333/Agent-ready` (ships with bundled TypeScript declarations `src/index.d.ts` and zero runtime dependencies):
 
 ```ts
 import { doctorRepository, formatDoctorSarif, inspectAgentConfigs } from 'agents-ready';
