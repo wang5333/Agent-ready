@@ -11,3 +11,4 @@ Thumbs.db
 
 # AgentReady generated local outputs for users who do not want to commit them.
 .agentready/
+.agentready-ci/

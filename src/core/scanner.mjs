@@ -1,5 +1,5 @@
 import { basename, extname, join } from 'node:path';
-import { listFiles, pickExisting, readJson, readText } from './fs.mjs';
+import { fileExists, listFiles, pickExisting, readJson, readText } from './fs.mjs';
 import { getGitInfo } from './git.mjs';
 
 const LANGUAGE_EXTENSIONS = new Map([
@@ -26,6 +26,9 @@ const LANGUAGE_EXTENSIONS = new Map([
   ['.scss', 'SCSS'],
   ['.md', 'Markdown'],
   ['.json', 'JSON'],
+  ['.toml', 'TOML'],
+  ['.yml', 'YAML'],
+  ['.yaml', 'YAML'],
 ]);
 
 const GENERATED_PATTERNS = [
@@ -41,6 +44,7 @@ const GENERATED_PATTERNS = [
   /package-lock\.json$/,
   /pnpm-lock\.yaml$/,
   /yarn\.lock$/,
+  /bun\.lockb?$/,
 ];
 
 const RISKY_PATTERNS = [
@@ -65,6 +69,8 @@ export function scanRepository(root) {
   const packageJson = readJson(join(root, 'package.json'));
   const pyproject = readText(join(root, 'pyproject.toml'));
   const cargo = readText(join(root, 'Cargo.toml'));
+  const goMod = readText(join(root, 'go.mod'));
+  const makefile = readText(join(root, 'Makefile'));
   const readme = readText(join(root, 'README.md')) || readText(join(root, 'readme.md'));
   const git = getGitInfo(root);
 
@@ -81,23 +87,29 @@ export function scanRepository(root) {
     .map(([name, count]) => ({ name, count }));
 
   const scripts = packageJson?.scripts || {};
-  const commands = inferCommands({ packageJson, pyproject, cargo, files });
+  const packageManagers = inferPackageManagers(root, packageJson);
+  const commands = inferCommands({ packageJson, packageManagers, pyproject, cargo, goMod, makefile, files });
   const dependencies = {
     ...packageJson?.dependencies,
     ...packageJson?.devDependencies,
   };
 
-  const frameworks = inferFrameworks(dependencies, files);
-  const packageManagers = inferPackageManagers(root);
+  const frameworks = inferFrameworks(dependencies, files, root);
   const docs = pickExisting(root, [
     'README.md',
     'docs',
     'CONTRIBUTING.md',
+    'SECURITY.md',
     'CHANGELOG.md',
     'LICENSE',
     'AGENTS.md',
     'CLAUDE.md',
     '.cursor/rules',
+    '.cursorrules',
+    '.github/copilot-instructions.md',
+    '.codex/config.toml',
+    '.mcp.json',
+    '.github/workflows',
   ]);
 
   const importantFiles = files
@@ -133,23 +145,57 @@ export function scanRepository(root) {
   };
 }
 
-function inferCommands({ packageJson, pyproject, cargo, files }) {
+function primaryJsManager(packageManagers) {
+  for (const candidate of ['pnpm', 'yarn', 'bun', 'npm']) {
+    if (packageManagers.includes(candidate)) return candidate;
+  }
+  return 'npm';
+}
+
+function formatJsCommand(manager, scriptName) {
+  if (manager === 'yarn') return `yarn ${scriptName}`;
+  if (manager === 'bun') return `bun run ${scriptName}`;
+  if (manager === 'pnpm') return `pnpm run ${scriptName}`;
+  return `npm run ${scriptName}`;
+}
+
+function inferCommands({ packageJson, packageManagers, pyproject, cargo, goMod, makefile, files }) {
   const commands = [];
   const scripts = packageJson?.scripts || {};
-  for (const key of ['install', 'dev', 'start', 'build', 'check', 'typecheck', 'lint', 'test', 'preview']) {
-    if (key === 'install') continue;
+  const jsManager = primaryJsManager(packageManagers);
+
+  for (const key of ['dev', 'start', 'build', 'check', 'typecheck', 'lint', 'format', 'test', 'preview']) {
     if (scripts[key]) {
-      commands.push({ name: key, command: `npm run ${key}`, source: 'package.json' });
+      commands.push({
+        name: key,
+        command: formatJsCommand(jsManager, key),
+        source: 'package.json',
+      });
     }
   }
   if (packageJson) {
-    commands.unshift({ name: 'install', command: 'npm install', source: 'package.json' });
+    commands.unshift({
+      name: 'install',
+      command: `${jsManager} install`,
+      source: 'package.json',
+    });
   }
   if (pyproject || files.some((file) => file.path === 'requirements.txt')) {
-    commands.push({ name: 'python-test', command: 'python -m pytest', source: 'python project heuristic' });
+    const usesUv = packageManagers.includes('uv');
+    commands.push({
+      name: 'python-test',
+      command: usesUv ? 'uv run pytest' : 'python -m pytest',
+      source: usesUv ? 'uv.lock' : 'python project heuristic',
+    });
   }
   if (cargo) {
     commands.push({ name: 'rust-test', command: 'cargo test', source: 'Cargo.toml' });
+  }
+  if (goMod) {
+    commands.push({ name: 'go-test', command: 'go test ./...', source: 'go.mod' });
+  }
+  if (makefile && /^test\s*:/m.test(makefile)) {
+    commands.push({ name: 'make-test', command: 'make test', source: 'Makefile' });
   }
   if (files.some((file) => file.path.endsWith('.sln'))) {
     commands.push({ name: 'dotnet-test', command: 'dotnet test', source: '.sln heuristic' });
@@ -157,7 +203,7 @@ function inferCommands({ packageJson, pyproject, cargo, files }) {
   return dedupeBy(commands, (item) => item.command);
 }
 
-function inferFrameworks(dependencies, files) {
+function inferFrameworks(dependencies, files, root) {
   const deps = new Set(Object.keys(dependencies || {}));
   const frameworks = [];
   const add = (name, condition) => {
@@ -171,22 +217,33 @@ function inferFrameworks(dependencies, files) {
   add('Svelte', deps.has('svelte'));
   add('Express', deps.has('express'));
   add('Fastify', deps.has('fastify'));
-  add('Cocos Creator', files.some((file) => file.path.endsWith('.ts') && readText(file.fullPath).includes("from 'cc'")));
+  add('MCP SDK', deps.has('@modelcontextprotocol/sdk'));
+
+  const hasCocosHint = fileExists(root, 'settings/v2') || files
+    .filter((file) => file.path.startsWith('assets/') && file.path.endsWith('.ts'))
+    .slice(0, 15)
+    .some((file) => readText(file.fullPath).includes("from 'cc'"));
+  add('Cocos Creator', hasCocosHint);
+
   add('Python', files.some((file) => file.path.endsWith('.py')));
   add('Rust', files.some((file) => file.path === 'Cargo.toml'));
+  add('Go', files.some((file) => file.path === 'go.mod'));
 
   return [...new Set(frameworks)];
 }
 
-function inferPackageManagers(root) {
+function inferPackageManagers(root, packageJson) {
   const managers = [];
-  if (readJson(join(root, 'package.json'))) managers.push('npm');
-  if (readText(join(root, 'pnpm-lock.yaml'))) managers.push('pnpm');
-  if (readText(join(root, 'yarn.lock'))) managers.push('yarn');
-  if (readText(join(root, 'bun.lockb'))) managers.push('bun');
-  if (readText(join(root, 'pyproject.toml'))) managers.push('python');
-  if (readText(join(root, 'Cargo.toml'))) managers.push('cargo');
-  return managers;
+  const declared = String(packageJson?.packageManager || '').toLowerCase();
+  if (fileExists(root, 'pnpm-lock.yaml') || declared.startsWith('pnpm@')) managers.push('pnpm');
+  if (fileExists(root, 'yarn.lock') || declared.startsWith('yarn@')) managers.push('yarn');
+  if (fileExists(root, 'bun.lockb') || fileExists(root, 'bun.lock') || declared.startsWith('bun@')) managers.push('bun');
+  if (packageJson) managers.push('npm');
+  if (fileExists(root, 'uv.lock')) managers.push('uv');
+  if (fileExists(root, 'pyproject.toml')) managers.push('python');
+  if (fileExists(root, 'Cargo.toml')) managers.push('cargo');
+  if (fileExists(root, 'go.mod')) managers.push('go');
+  return [...new Set(managers)];
 }
 
 function isImportant(path) {
@@ -200,10 +257,14 @@ function isImportant(path) {
     /^tools?\//,
     /^scripts?\//,
     /^web-preview\//,
+    /^\.codex\/config\.toml$/,
+    /^\.mcp\.json$/,
+    /^\.github\/workflows\//,
     /^README\.md$/,
     /^package\.json$/,
     /^pyproject\.toml$/,
     /^Cargo\.toml$/,
+    /^go\.mod$/,
   ].some((pattern) => pattern.test(path));
 }
 
@@ -211,7 +272,7 @@ function extractReadmeDescription(readme) {
   const line = readme
     .split('\n')
     .map((item) => item.trim())
-    .find((item) => item && !item.startsWith('#') && !item.startsWith('['));
+    .find((item) => item && !item.startsWith('#') && !item.startsWith('[') && !item.startsWith('!'));
   return line || '';
 }
 
