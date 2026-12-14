@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const root = resolve(process.cwd());
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -77,6 +76,15 @@ try {
     throw new Error(`Installed CLI entrypoint is not executable: ${binScript}`);
   }
 
+  const binDir = join(consumerDir, 'node_modules', '.bin');
+  const binExt = process.platform === 'win32' ? '.cmd' : '';
+  for (const binName of Object.keys(pkg.bin || {})) {
+    const shimPath = join(binDir, `${binName}${binExt}`);
+    if (!existsSync(shimPath)) {
+      throw new Error(`Expected installed bin shim not found: ${shimPath}`);
+    }
+  }
+
   const cliVersion = execFileSync(process.execPath, [binScript, '--version'], {
     cwd: consumerDir,
     encoding: 'utf8',
@@ -95,18 +103,22 @@ try {
     throw new Error(`Unexpected doctor score from packed CLI: ${report.score}`);
   }
 
-  const mod = await import(pathToFileURL(join(installedPkgDir, 'src', 'index.mjs')).href);
-  for (const fn of ['doctorRepository', 'formatDoctorSarif', 'inspectAgentConfigs', 'scanRepository']) {
-    if (typeof mod[fn] !== 'function') {
-      throw new Error(`Packed package export missing function: ${fn}`);
-    }
-  }
-  const sarif = mod.formatDoctorSarif(report);
-  if (sarif?.runs?.[0]?.tool?.driver?.version !== pkg.version) {
-    throw new Error(
-      `SARIF default version mismatch: expected ${pkg.version}, got ${sarif?.runs?.[0]?.tool?.driver?.version}`,
-    );
-  }
+  const consumerCheck = join(consumerDir, 'check-import.mjs');
+  writeFileSync(
+    consumerCheck,
+    `import * as api from ${JSON.stringify(pkg.name)};
+const required = ['doctorRepository', 'formatDoctorSarif', 'inspectAgentConfigs', 'scanRepository'];
+for (const fn of required) {
+  if (typeof api[fn] !== 'function') throw new Error('Missing export: ' + fn);
+}
+const report = api.doctorRepository(${JSON.stringify(root)});
+const sarif = api.formatDoctorSarif(report);
+if (sarif?.runs?.[0]?.tool?.driver?.version !== ${JSON.stringify(pkg.version)}) {
+  throw new Error('SARIF version mismatch: ' + sarif?.runs?.[0]?.tool?.driver?.version);
+}
+`,
+  );
+  execFileSync(process.execPath, [consumerCheck], { cwd: consumerDir, stdio: 'inherit' });
 
   console.log(`pack verify ok (${entry.filename}, ${packedFiles.size} files, CLI v${cliVersion}, score ${report.score}/100)`);
 } finally {

@@ -1,6 +1,9 @@
 # AgentReady
 
+[![npm version](https://img.shields.io/npm/v/agents-ready.svg)](https://www.npmjs.com/package/agents-ready)
+[![npm downloads](https://img.shields.io/npm/dw/agents-ready.svg)](https://www.npmjs.com/package/agents-ready)
 [![CI](https://github.com/wang5333/Agent-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/wang5333/Agent-ready/actions/workflows/ci.yml)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
 
@@ -22,26 +25,35 @@ AgentReady turns agent readiness into a **fast, repeatable CLI check and GitHub 
 
 ## Quick Start
 
+Run directly in any repository with zero installation via `npx`:
+
+```bash
+# Audit readiness score (0–100) + Codex/MCP config validation
+npx agents-ready doctor
+
+# Enforce a CI gate and export SARIF 2.1.0 for GitHub Code Scanning
+npx agents-ready doctor --ci --min-score 75 --format sarif --out .agentready-ci
+
+# Scaffold English-only (or zh / both) agent instructions
+npx agents-ready init --lang en
+
+# Generate a JSON-RPC 2.0 compliant, zero-dependency project-local MCP server
+npx agents-ready mcp
+```
+
+Or install globally (exposes both `agents-ready` and `agentready`):
+
+```bash
+npm install -g agents-ready
+agents-ready doctor --cwd ../your-repo
+```
+
+Or run from source without npm:
+
 ```bash
 git clone https://github.com/wang5333/Agent-ready.git
 cd Agent-ready
 node bin/agentready.js doctor
-```
-
-Or run against any local repository:
-
-```bash
-# Audit readiness score (0–100) + Codex/MCP config validation
-node bin/agentready.js doctor --cwd ../your-repo
-
-# Enforce a CI gate and export SARIF 2.1.0 for GitHub Code Scanning
-node bin/agentready.js doctor --cwd ../your-repo --ci --min-score 75 --format sarif --out .agentready-ci
-
-# Scaffold English-only (or zh / both) agent instructions
-node bin/agentready.js init --cwd ../your-repo --lang en
-
-# Generate a JSON-RPC 2.0 compliant, zero-dependency project-local MCP server
-node bin/agentready.js mcp --cwd ../your-repo
 ```
 
 ### Example `agentready doctor` Output
@@ -77,7 +89,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: wang5333/Agent-ready@v0.2.1
+      - uses: wang5333/Agent-ready@v0.3.0
         with:
           min-score: '75'
           fail-on: 'error'
@@ -115,8 +127,10 @@ Upload `.agentready-ci/agentready.sarif` with `github/codeql-action/upload-sarif
 
 ## Programmatic API
 
-```js
-import { doctorRepository, formatDoctorSarif, inspectAgentConfigs } from 'agentready';
+Ships with bundled TypeScript declarations (`src/index.d.ts`) and zero runtime dependencies:
+
+```ts
+import { doctorRepository, formatDoctorSarif, inspectAgentConfigs } from 'agents-ready';
 
 const report = doctorRepository(process.cwd());
 console.log(report.score, report.grade);
@@ -127,6 +141,7 @@ const sarif = formatDoctorSarif(report);
 
 ```bash
 npm run check
+npm run pack:verify
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md).

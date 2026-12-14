@@ -19,9 +19,12 @@ test('public ESM exports match src/index.d.ts declarations', () => {
   }
 });
 
-test('package.json declares types, exports, files, and publishConfig cleanly', () => {
+test('package.json declares package name, bins, types, exports, files, and publishConfig cleanly', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
+  assert.equal(pkg.name, 'agents-ready');
+  assert.equal(pkg.bin['agents-ready'], 'bin/agentready.js');
+  assert.equal(pkg.bin.agentready, 'bin/agentready.js');
   assert.equal(pkg.types, './src/index.d.ts');
   assert.deepEqual(pkg.exports['.'], {
     types: './src/index.d.ts',

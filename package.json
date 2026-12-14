@@ -1,6 +1,6 @@
 {
-  "name": "agentready",
-  "version": "0.2.1",
+  "name": "agents-ready",
+  "version": "0.3.0",
   "description": "Audit, score, and scaffold repository readiness for OpenAI Codex, Claude Code, Cursor, and MCP agents.",
   "type": "module",
   "main": "./src/index.mjs",
@@ -13,7 +13,8 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "agentready": "./bin/agentready.js"
+    "agents-ready": "bin/agentready.js",
+    "agentready": "bin/agentready.js"
   },
   "scripts": {
     "syntax": "node scripts/check-syntax.mjs",
@@ -32,7 +33,9 @@
     "sarif",
     "github-action",
     "context-engineering",
-    "repo-analysis"
+    "repo-analysis",
+    "cli",
+    "linter"
   ],
   "author": "wang5333",
   "license": "MIT",

@@ -2,6 +2,18 @@
 
 All notable changes to **AgentReady** are documented in this file.
 
+## [0.3.0] - 2026-12-14
+
+### Added
+- **npm package distribution as `agents-ready`**: exposes both `agents-ready` and `agentready` CLI binaries for one-command `npx agents-ready doctor` usage, with `publishConfig` (`access: "public"`, `provenance: true`).
+- **Bundled TypeScript declarations (`src/index.d.ts`)**: added full `.d.ts` definitions matching all public ESM exports in `src/index.mjs`, wired via `package.json#types` and conditional `exports`.
+- **Tarball consumer verification (`npm run pack:verify`)**: added `scripts/verify-pack.mjs` and three-platform CI `pack-verify` jobs (Linux, macOS, Windows) that pack a real `.tgz`, run offline `npm install`, verify bin shims, CLI execution, and package `exports` resolution.
+- **Automated npm release workflow (`.github/workflows/release.yml`)**: publishes signed GitHub Releases with Sigstore provenance via npm OIDC Trusted Publishing (with optional `NPM_TOKEN` fallback) and supports safe `workflow_dispatch` dry runs.
+
+### Fixed
+- **Executable CLI permissions**: set mode `100755` on `bin/agentready.js` for POSIX installs.
+- **Dynamic SARIF tool version**: `formatDoctorSarif()` now defaults its SARIF driver version to the current `package.json` version instead of a hardcoded `0.2.0`.
+
 ## [0.2.1] - 2026-12-13
 
 ### Fixed

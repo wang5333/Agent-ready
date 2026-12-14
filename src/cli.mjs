@@ -104,7 +104,7 @@ function printHelp() {
   console.log(`AgentReady v${pkg.version} — Make any repository ready for Codex, Claude Code, Cursor, and MCP agents.
 
 Usage:
-  agentready <command> [options]
+  agents-ready <command> [options]   (alias: agentready)
 
 Commands:
   doctor                Audit readiness score (0-100), validate .codex/config.toml & MCP configs, export SARIF/JSON
