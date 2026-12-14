@@ -1,9 +1,13 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inspectAgentConfigs } from './codex-mcp.mjs';
 import { fileExists, readJson, readText } from './fs.mjs';
 import { heading, nowIso, table } from './markdown.mjs';
 import { scanRepository } from './scanner.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PACKAGE_VERSION = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8')).version;
 
 const STANDARD_INSTRUCTION_PATHS = [
   'AGENTS.md',
@@ -488,7 +492,7 @@ ${findingsSection}
 `;
 }
 
-export function formatDoctorSarif(report, version = '0.2.0') {
+export function formatDoctorSarif(report, version = PACKAGE_VERSION) {
   const levelMap = { error: 'error', warning: 'warning', info: 'note' };
   const ruleMap = new Map();
 

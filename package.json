@@ -4,8 +4,13 @@
   "description": "Audit, score, and scaffold repository readiness for OpenAI Codex, Claude Code, Cursor, and MCP agents.",
   "type": "module",
   "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
   "exports": {
-    ".": "./src/index.mjs"
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
     "agentready": "./bin/agentready.js"
@@ -13,6 +18,7 @@
   "scripts": {
     "syntax": "node scripts/check-syntax.mjs",
     "test": "node scripts/run-tests.mjs",
+    "pack:verify": "node scripts/verify-pack.mjs",
     "check": "npm run syntax && npm test && node bin/agentready.js doctor --ci --min-score 80"
   },
   "keywords": [
@@ -47,5 +53,9 @@
   ],
   "engines": {
     "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

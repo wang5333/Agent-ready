@@ -1,0 +1,76 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run npm publish --dry-run instead of publishing live'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Verify & Publish Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Upgrade npm for OIDC Trusted Publishing
+        run: npm install -g npm@latest
+
+      - name: Verify package metadata & tag alignment
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const isDryRun = process.env.EVENT_NAME === "workflow_dispatch" && process.env.DRY_RUN === "true";
+            if (pkg.name === "agentready") {
+              if (isDryRun) {
+                console.warn("Warning: unscoped name \"agentready\" is already taken on npm. Rename package.json#name before live publish.");
+              } else {
+                console.error("Refusing to publish: unscoped name \"agentready\" is already taken on npm. Update package.json#name before releasing.");
+                process.exit(1);
+              }
+            }
+            if (process.env.EVENT_NAME === "release" && process.env.RELEASE_TAG) {
+              const expected = `v${pkg.version}`;
+              if (process.env.RELEASE_TAG !== expected) {
+                console.error(`Tag mismatch: release is ${process.env.RELEASE_TAG}, package.json version is ${pkg.version}`);
+                process.exit(1);
+              }
+            }
+            console.log(`Release metadata ok: ${pkg.name}@${pkg.version}`);
+          '
+
+      - name: Run full checks and tarball consumer verification
+        run: |
+          npm run check
+          npm run pack:verify
+
+      - name: Dry-run npm publish
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: npm publish --dry-run --access public
+
+      - name: Publish to npm with Sigstore provenance
+        if: ${{ github.event_name == 'release' || !inputs.dry_run }}
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$HOME/.npmrc"
+          fi
+          npm publish --provenance --access public

@@ -37,3 +37,18 @@ jobs:
         run: node bin/agentready.js doctor --format sarif --out .agentready-ci --ci --min-score 80
       - name: Validate SARIF output
         run: node -e "const s = JSON.parse(require('fs').readFileSync('.agentready-ci/agentready.sarif','utf8')); if (s.version !== '2.1.0') process.exit(1); console.log('SARIF valid, results:', s.runs[0].results.length);"
+
+  pack-verify:
+    name: Pack & Install Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify npm tarball pack, offline install, CLI, and ESM exports
+        run: npm run pack:verify
