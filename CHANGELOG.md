@@ -2,6 +2,11 @@
 
 All notable changes to **AgentReady** are documented in this file.
 
+## [0.2.1] - 2026-12-13
+
+### Fixed
+- **Windows Node 18/20 test runner compatibility**: replaced shell glob `node --test tests/*.test.mjs` with a cross-platform Node test runner (`scripts/run-tests.mjs`), verified green across Linux, macOS, and Windows on Node 18, 20, and 22.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

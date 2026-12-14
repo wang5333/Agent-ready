@@ -1,6 +1,6 @@
 {
   "name": "agentready",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Audit, score, and scaffold repository readiness for OpenAI Codex, Claude Code, Cursor, and MCP agents.",
   "type": "module",
   "main": "./src/index.mjs",

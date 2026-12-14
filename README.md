@@ -77,7 +77,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: wang5333/Agent-ready@v0.2.0
+      - uses: wang5333/Agent-ready@v0.2.1
         with:
           min-score: '75'
           fail-on: 'error'
