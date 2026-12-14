@@ -9,7 +9,7 @@ AgentReady is a zero-dependency Node.js (`>=18`) CLI, library, and GitHub Action
 Run full verification before finishing any change:
 
 - `npm run check` — runs syntax validation (`npm run syntax`), all tests (`npm test`), and self-audit (`node bin/agentready.js doctor --ci --min-score 80`)
-- `npm test` — runs `node --test tests/*.test.mjs`
+- `npm test` — runs all `tests/*.test.mjs` via `node scripts/run-tests.mjs`
 - `npm run syntax` — checks all `.js` / `.mjs` files with `node --check`
 
 ## Architecture

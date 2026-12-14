@@ -12,7 +12,7 @@
   },
   "scripts": {
     "syntax": "node scripts/check-syntax.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node scripts/run-tests.mjs",
     "check": "npm run syntax && npm test && node bin/agentready.js doctor --ci --min-score 80"
   },
   "keywords": [
