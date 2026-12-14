@@ -1,5 +1,5 @@
 name: 'AgentReady Doctor'
-description: 'Audit repository readiness for OpenAI Codex, Claude Code, Cursor, and MCP agents, with optional SARIF output and CI score gates.'
+description: 'Audit repo readiness for OpenAI Codex, Claude Code, Cursor, and MCP with SARIF output and CI gates.'
 branding:
   icon: 'check-circle'
   color: 'blue'

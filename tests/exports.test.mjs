@@ -45,3 +45,10 @@ test('formatDoctorSarif defaults to package.json version', () => {
   assert.equal(sarif.version, '2.1.0');
   assert.equal(sarif.runs[0].tool.driver.version, pkg.version);
 });
+
+test('action.yml metadata satisfies GitHub Marketplace limits', () => {
+  const action = readFileSync(join(root, 'action.yml'), 'utf8');
+  const match = action.match(/^description:\s*['"]?(.+?)['"]?\s*$/m);
+  assert.ok(match, 'action.yml must declare a description');
+  assert.ok(match[1].length < 125, `action.yml description must be < 125 chars, got ${match[1].length}`);
+});
